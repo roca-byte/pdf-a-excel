@@ -1,0 +1,10 @@
+# Nunca subir archivos de clientes ni resultados
+*.pdf
+*.xlsx
+*.xls
+*.csv
+*.docx
+entrada/
+salida/
+__pycache__/
+.venv/
