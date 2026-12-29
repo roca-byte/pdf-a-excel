@@ -63,6 +63,33 @@ def texto_celda(celda):
     return re.sub(r"\s*\n\s*", " ", s).strip()
 
 
+def _normalizar(crudo, decimal):
+    """Pasa el número a la forma que entiende float(), o devuelve None si la
+    puntuación no cierra con el --decimal declarado.
+
+    Sirve para no inventar números cuando el --decimal está equivocado: con
+    --decimal punto, "12,5" no puede ser doce mil quinientos, porque un grupo
+    de miles tiene que tener tres cifras ("12,500"). Ante esa incoherencia es
+    mejor dejar el texto como está que multiplicar por diez en silencio.
+    """
+    miles, dec = (".", ",") if decimal == "coma" else (",", ".")
+    if crudo.count(dec) > 1:
+        return None
+    entero, _, decimales = crudo.partition(dec)
+    if miles in decimales:                 # p. ej. "1,234.50" leído como coma
+        return None
+    grupos = entero.split(miles)
+    if len(grupos) > 1:                    # dice tener separador de miles
+        if not grupos[0] or len(grupos[0]) > 3:
+            return None
+        if any(len(g) != 3 for g in grupos[1:]):
+            return None
+    entero = "".join(grupos)
+    if not entero.isdigit() or (decimales and not decimales.isdigit()):
+        return None
+    return entero + ("." + decimales if decimales else "")
+
+
 def a_numero(txt, decimal):
     if txt is None:
         return None
@@ -74,20 +101,27 @@ def a_numero(txt, decimal):
     m = NUMERO.match(s)
     if not m:
         return s
-    crudo = m.group("num")
-    if decimal == "coma":
-        limpio = crudo.replace(".", "").replace(",", ".")
-    else:
-        limpio = crudo.replace(",", "")
-    if limpio.count(".") > 1:
+    crudo, signo = m.group("num"), m.group("signo")
+    dec = "," if decimal == "coma" else "."
+    # Un "+" adelante sin parte decimal es casi siempre un prefijo telefónico o
+    # un código (+54): convertirlo a número se come el signo.
+    if signo == "+" and dec not in crudo:
+        return s
+    limpio = _normalizar(crudo, decimal)
+    if limpio is None:
+        return s
+    entero, _, decimales = limpio.partition(".")
+    # Un cero a la izquierda es parte del código, no del número: 0001 no es 1.
+    # Rompe números de factura, códigos de artículo, legajos y CUIT sin guiones.
+    if len(entero) > 1 and entero.startswith("0") and not decimales:
         return s
     try:
         n = float(limpio)
     except ValueError:
         return s
-    if m.group("signo") in ("-", "−"):
+    if signo in ("-", "−"):
         n = -n
-    return int(n) if n.is_integer() and "." not in limpio else n
+    return int(n) if n.is_integer() and not decimales else n
 
 
 def datos_de_texto(texto, decimal):

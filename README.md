@@ -52,10 +52,20 @@ Queda como texto, tal cual está en el PDF:
 
 - las fórmulas y expresiones (`2n − 2`, `s = √[(s² + s²) / 2]`),
 - la notación científica (`1,0 × 10⁻¹³`),
-- las fechas (`23 / 11 / 2026` se normaliza a `23/11/2026`, no a un número).
+- las fechas (`23 / 11 / 2026` se normaliza a `23/11/2026`, no a un número),
+- **lo que empieza con cero**: `0001`, `0023`, `00700`. Un cero a la izquierda es parte del
+  código, no del número. Afecta a números de factura, códigos de artículo, legajos y CUIT
+  sin guiones. (`0,0285` sí se convierte: ahí el cero es del número.)
+- **lo que empieza con `+`** sin parte decimal, como `+54`: casi siempre es un prefijo
+  telefónico o un código, y convertirlo se come el signo.
+- **lo que no cierra con el `--decimal` declarado.** Con `--decimal punto`, `12,5` no puede
+  ser doce mil quinientos: un grupo de miles tiene que tener tres cifras (`12,500`). Ante esa
+  incoherencia el valor queda como texto en vez de convertirse en `125`.
 
-Esto es a propósito: antes de este criterio, un valor p de `1,0 × 10⁻¹³` se convertía en
-`131,01` y `2n − 2` en `22`, que es peor que no convertir nada.
+Esto es a propósito. Sin estos criterios, un valor p de `1,0 × 10⁻¹³` se convertía en
+`131,01`, `2n − 2` en `22`, el código `0001` en `1` y `12,5` con el `--decimal` equivocado en
+`125`. Un número inventado es peor que un dato sin convertir: el que lee el Excel no tiene
+cómo darse cuenta.
 
 ### Opciones de `limpiar_datos.py`
 
