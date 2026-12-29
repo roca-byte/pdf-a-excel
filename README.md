@@ -19,10 +19,13 @@ python pdf_a_excel.py facturas.pdf facturas.xlsx --campo "Invoice No" --campo "D
 python limpiar_datos.py lista.csv lista_limpia.xlsx
 ```
 
-Opciones útiles:
+Opciones de `pdf_a_excel.py`:
 
 - `--campo "Nombre"` agrega a cada fila un dato del tipo `Nombre: valor` que aparece en la página (por ejemplo el número de factura).
 - `--decimal coma` para números como `1.234,50`.
+
+Opciones de `limpiar_datos.py`:
+
 - `--fecha dia-primero` para fechas como `05/11/2026` (5 de noviembre).
 - `--ingles` para que las hojas y notas del resultado salgan en inglés.
 
@@ -38,3 +41,7 @@ El archivo `.gitignore` evita que se suban PDF, Excel o CSV: los archivos de tra
 ## Autor
 
 Maximiliano Roca, técnico en informática con experiencia en control de calidad.
+
+## Licencia
+
+[MIT](LICENSE): se puede usar, modificar y compartir libremente, conservando el aviso de autoría.
