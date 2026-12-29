@@ -3,7 +3,11 @@
 Dos herramientas de línea de comandos en Python para trabajos de carga y limpieza de datos:
 
 - **`pdf_a_excel.py`**: pasa las tablas de un PDF (facturas, listados, reportes) a un Excel ordenado.
-- **`limpiar_datos.py`**: toma una lista desordenada (CSV o Excel) y la deja prolija: sin duplicados ni filas vacías, con nombres, emails, teléfonos y fechas en un mismo formato, y una hoja con todos los cambios hechos.
+- **`limpiar_datos.py`**: toma una lista desordenada (CSV o Excel) y la deja prolija: sin filas repetidas ni vacías, con nombres, emails y fechas en un mismo formato, y una hoja con todos los cambios hechos.
+
+Los dos siguen el mismo criterio: **ante la duda, no transformar**. Si un dato no coincide con un
+formato que el script reconozca con certeza, lo deja tal cual y lo anota para que lo revise una
+persona, en vez de inventar un valor.
 
 
 ## Instalación
@@ -14,13 +18,7 @@ Hace falta tener Python 3.9 o más nuevo. Después:
 pip install -r requirements.txt
 ```
 
-Si solo vas a usar `pdf_a_excel.py`, alcanza con:
-
-```
-pip install pdfplumber openpyxl
-```
-
-(`pandas` y `python-dateutil` son únicamente para `limpiar_datos.py`.)
+Son solo dos paquetes, `pdfplumber` y `openpyxl`, y los usan los dos scripts.
 
 ## Uso
 
@@ -59,6 +57,35 @@ Queda como texto, tal cual está en el PDF:
 Esto es a propósito: antes de este criterio, un valor p de `1,0 × 10⁻¹³` se convertía en
 `131,01` y `2n − 2` en `22`, que es peor que no convertir nada.
 
+### Opciones de `limpiar_datos.py`
+
+- `--fecha dia-primero` para fechas como `05/11/2026` (5 de noviembre). Si no se indica, usa mes
+  primero y anota cada fecha ambigua en la columna de notas. Las fechas `AAAA-MM-DD` no dependen de
+  esta opción: siempre se leen como año-mes-día.
+- `--dup-email borrar` para borrar las filas que repiten el email aunque el resto de los datos sea
+  distinto. Por defecto sólo se marcan como posible duplicado.
+- `--ingles` para que las hojas y notas del resultado salgan en inglés.
+
+### Qué hace `limpiar_datos.py` con cada columna
+
+Según el nombre de la columna:
+
+| Columna | Qué hace | Qué **no** hace |
+| --- | --- | --- |
+| nombre, apellido, ciudad, provincia, país, plan | Mayúscula inicial, respetando siglas (`S.A.`, `SRL`, `DNI`) y partículas (`de los`) | No "arregla" las siglas |
+| email, correo | Pasa a minúsculas y marca los que parecen mal escritos | No los corrige ni los borra |
+| teléfono, celular | Limpia la presentación (espacios de más, símbolos raros) y marca los que no tienen entre 8 y 15 dígitos | **No reagrupa los dígitos ni borra prefijos**: de un número suelto no se puede saber el país |
+| fecha | Pasa a fecha real de Excel sólo las que reconoce enteras (día, mes y año) | No completa lo que falta: `2026`, `11` o `5 de noviembre` quedan como texto y se marcan |
+| cualquier otra | Saca espacios de más | No convierte a número: códigos postales, CUIT y legajos conservan los ceros a la izquierda |
+
+Duplicados: se borra una fila **sólo si es idéntica a otra** (sin mirar mayúsculas, tildes ni
+símbolos). Si únicamente se repite el email, la fila se conserva y se anota como posible duplicado,
+porque dos personas distintas pueden compartir un email familiar o de trabajo.
+
+Entrada: CSV (detecta solo la codificación —UTF-8, UTF-8 con BOM o latin-1— y el separador —coma,
+punto y coma, tabulación o barra—) y Excel `.xlsx` / `.xlsm`. De un Excel se conserva el tipo y el
+formato de cada celda, así que un legajo guardado con formato `000` sigue mostrándose `007`.
+
 ## Límites
 
 - Funciona con PDF que tienen texto. Si el PDF es un escaneo o una foto, primero hay que pasarlo por OCR.
@@ -66,6 +93,9 @@ Esto es a propósito: antes de este criterio, un valor p de `1,0 × 10⁻¹³` s
   en una sola línea y puede quedar en un orden raro (`x̄ − x̄ B A`). El dato no se pierde,
   pero conviene mirarlo.
 - Las líneas que arrancan con una viñeta no se leen como `Clave: valor`.
+- `limpiar_datos.py` no lee el formato `.xls` viejo: hay que abrirlo en Excel y guardarlo como `.xlsx`.
+- La columna de notas de `limpiar_datos.py` marca lo que quedó sin resolver. Conviene filtrarla y
+  revisar esas filas a mano.
 - Siempre conviene revisar el resultado contra el original antes de entregarlo.
 
 ## Privacidad
